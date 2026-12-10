@@ -30,7 +30,9 @@ class CorrectiveActionController extends Controller
                 'person',
                 'user',
                 'parent',
+                'media',
                 'children',
+                'children.media',
                 'children.reclamation:id,code,client_code',
                 'children.service',
                 'children.person',
@@ -56,8 +58,36 @@ class CorrectiveActionController extends Controller
     public function show(CorrectiveAction $correctiveAction): JsonResponse
     {
         return response()->json(
-            $correctiveAction->load(['reclamation', 'service', 'responsable', 'user', 'parent', 'children', 'person'])
+            $correctiveAction->load(['reclamation', 'service', 'responsable', 'user', 'parent', 'children', 'person', 'media', 'children.media'])
         );
+    }
+
+    public function attachments(CorrectiveAction $correctiveAction): JsonResponse
+    {
+        return response()->json($correctiveAction->getMedia('attachments')->values()->toArray());
+    }
+
+    public function storeAttachments(Request $request, CorrectiveAction $correctiveAction): JsonResponse
+    {
+        $attachments = $request->file('attachments');
+
+        $validated = validator([
+            'attachments' => $attachments && !is_array($attachments) ? [$attachments] : $attachments,
+        ], [
+            'attachments' => ['required', 'array', 'min:1', 'max:10'],
+            'attachments.*' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx'],
+        ])->validate();
+
+        foreach ($validated['attachments'] as $file) {
+            $correctiveAction->addMedia($file)
+                ->usingFileName($file->getClientOriginalName())
+                ->toMediaCollection('attachments');
+        }
+
+        return response()->json([
+            'message' => 'Pièces jointes ajoutées.',
+            'data' => $correctiveAction->load('media'),
+        ]);
     }
 
  

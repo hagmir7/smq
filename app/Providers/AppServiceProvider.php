@@ -29,7 +29,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // DB::statement('SET DATEFORMAT Y-m-d\TH:i:s.v');
-        DB::statement('SET DATEFORMAT ymd');
+        if (DB::connection()->getDriverName() === 'sqlsrv') {
+            DB::statement('SET DATEFORMAT ymd');
+        }
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
         ImprovementSheet::observe(ImprovementSheetObserver::class);
         ImprovementAction::observe(ImprovementActionObserver::class);

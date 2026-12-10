@@ -7,6 +7,7 @@ use App\Models\Reclamation;
 use App\Models\User;
 use App\Notifications\CorrectiveActionCreated;
 use App\Notifications\ReclamationCreated;
+use App\Notifications\ReclamationRegistered;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -139,7 +140,7 @@ class ReclamationController extends Controller
         });
 
         return response()->json([
-            'message' => 'Réclamation enregistrée avec succès (étape 1).',
+            'message' => 'Réclamation créée avec succès (étape 1).',
             'data'    => $reclamation->load('media'),
         ], 201);
     }
@@ -190,6 +191,8 @@ class ReclamationController extends Controller
     {
         $this->ensureStep($reclamation, 1);
 
+        $wasRegistered = $reclamation->registration_date !== null;
+
         $validated = $request->validate([
             'post_analysis'     => ['required', 'string'],
             'is_recevable'      => ['required', 'boolean'],
@@ -208,6 +211,12 @@ class ReclamationController extends Controller
             'closing_date'      => intval($validated['is_recevable']) == 1 ? null : now(),
             'registration_date'      => now(),
         ]);
+
+        if (!$wasRegistered) {
+            foreach (User::role('smq')->get() as $user) {
+                $user->notify(new ReclamationRegistered($reclamation));
+            }
+        }
 
         return response()->json([
             'message' => 'Analyse de recevabilité enregistrée (étape 2).',
@@ -301,7 +310,7 @@ class ReclamationController extends Controller
     {
         $actions = $reclamation->correctiveActions()
             ->where('parent_id', null)
-            ->with(['service', 'responsable', 'user', 'parent', 'children', 'children.person'])
+            ->with(['service', 'responsable', 'user', 'parent', 'children', 'children.person', 'media', 'children.media'])
             ->latest()
             ->get();
 
@@ -484,7 +493,7 @@ class ReclamationController extends Controller
         $reclamations = Reclamation::whereHas('correctiveActions', function ($query) {
             $query->where('responsable_id', auth()->id());
         })
-            ->with(['correctiveActions' => function ($query) {
+            ->with(['correctiveActions.media', 'correctiveActions' => function ($query) {
                 $query->where('responsable_id', auth()->id());
             }])
             ->get();

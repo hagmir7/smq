@@ -97,6 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [CorrectiveActionController::class, 'index']);
         Route::get('list', [CorrectiveActionController::class, 'list']);
         Route::get('{correctiveAction}', [CorrectiveActionController::class, 'show']);
+        Route::get('{correctiveAction}/attachments', [CorrectiveActionController::class, 'attachments']);
+        Route::post('{correctiveAction}/attachments', [CorrectiveActionController::class, 'storeAttachments']);
         Route::put('{correctiveAction}', [CorrectiveActionController::class, 'update']);
         Route::patch('{correctiveAction}/complete', [CorrectiveActionController::class, 'complete']);
         Route::post('{correctiveAction}/children', [CorrectiveActionController::class, 'storeChild']);

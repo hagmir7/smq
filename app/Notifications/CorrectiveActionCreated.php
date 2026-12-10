@@ -35,13 +35,17 @@ class CorrectiveActionCreated extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
+            ->view('emails.notification', [
+                'notificationTitle' => 'Action corrective assignée',
+                'reference' => $this->correctiveAction->code,
+                'details' => [
+                    'Description' => $this->correctiveAction->description,
+                    'Date d’échéance' => $this->correctiveAction->due_date?->format('d/m/Y'),
+                ],
+                'instructions' => 'Pour consulter cette action corrective, ouvrez l’application SMQ et recherchez le code ci-dessous.',
+            ])
             ->subject("Nouvelle action corrective assignée : {$this->correctiveAction->code}")
-            ->greeting("Bonjour {$notifiable->name},")
-            ->line("Une nouvelle action corrective vous a été assignée.")
-            ->line("Code : {$this->correctiveAction->code}")
-            ->line("Description : {$this->correctiveAction->description}")
-            ->line("Date d'échéance : {$this->correctiveAction->due_date?->format('d/m/Y')}")
-            ->action('Voir l’action corrective', url("/corrective-actions/{$this->correctiveAction->id}"))
+            ->greeting("Bonjour {$notifiable->full_name},")
             ->line("Merci de la consulter et de prendre les mesures nécessaires.");
     }
 

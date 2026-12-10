@@ -20,20 +20,26 @@ class ReclamationCreated extends Notification
         return ['mail', 'database'];
     }
 
+    protected function title(): string
+    {
+        return 'Réclamation créée';
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("Nouvelle réclamation enregistrée : {$this->reclamation->code}")
-            ->greeting("Bonjour {$notifiable->name},")
-            ->line("Une nouvelle réclamation a été enregistrée et nécessite votre traitement.")
-            ->line("Code : {$this->reclamation->code}")
-            ->line("Réclamant : {$this->reclamation->claimant_name}")
-            ->line("Objet : {$this->reclamation->object}")
-            ->line("Date de réception : {$this->reclamation->received_at?->format('d/m/Y')}")
-            ->action(
-                'Voir la réclamation',
-                url("/reclamations/{$this->reclamation->id}")
-            )
+            ->view('emails.notification', [
+                'notificationTitle' => $this->title(),
+                'reference' => $this->reclamation->code,
+                'details' => [
+                    'Réclamant' => $this->reclamation->claimant_name,
+                    'Objet' => $this->reclamation->object,
+                    'Date de réception' => $this->reclamation->received_at?->format('d/m/Y'),
+                ],
+                'instructions' => 'Pour consulter cette réclamation, ouvrez l’application SMQ et recherchez le code ci-dessous.',
+            ])
+            ->subject("{$this->title()} : {$this->reclamation->code}")
+            ->greeting("Bonjour {$notifiable->full_name},")
             ->line("Merci de procéder à son analyse.");
     }
 
@@ -45,7 +51,7 @@ class ReclamationCreated extends Notification
             'claimant_name'  => $this->reclamation->claimant_name,
             'object'         => $this->reclamation->object,
             'received_at'    => $this->reclamation->received_at?->format('Y-m-d'),
-            'message'        => "Une nouvelle réclamation a été enregistrée : {$this->reclamation->code}.",
+            'message'        => "{$this->title()} : {$this->reclamation->code}.",
         ];
     }
 
